@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Job Decoder | Professional Workspace</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+      rel="stylesheet"
+    />
+    <script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "primary-fixed-dim": "#6bd8cb",
+              "inverse-primary": "#6bd8cb",
+              "surface-container": "#e5eeff",
+              "inverse-on-surface": "#eaf1ff",
+              "surface-variant": "#d3e4fe",
+              "on-primary-fixed-variant": "#005049",
+              error: "#ba1a1a",
+              "on-secondary-fixed": "#00174b",
+              "tertiary-fixed-dim": "#ffb77d",
+              "on-surface": "#0b1c30",
+              "on-tertiary-fixed": "#2f1500",
+              "on-secondary-fixed-variant": "#003ea8",
+              tertiary: "#8d4b00",
+              "on-tertiary-container": "#fffbff",
+              "on-tertiary-fixed-variant": "#6e3900",
+              surface: "#f8f9ff",
+              "on-background": "#0b1c30",
+              "surface-dim": "#cbdbf5",
+              "tertiary-fixed": "#ffdcc3",
+              "surface-container-lowest": "#ffffff",
+              "surface-tint": "#006a61",
+              primary: "#00685f",
+              "secondary-fixed": "#dbe1ff",
+              "inverse-surface": "#213145",
+              "on-primary-fixed": "#00201d",
+              "on-secondary-container": "#fefcff",
+              "secondary-fixed-dim": "#b4c5ff",
+              secondary: "#0051d5",
+              "tertiary-container": "#b15f00",
+              outline: "#6d7a77",
+              "on-error": "#ffffff",
+              "on-primary": "#ffffff",
+              "primary-container": "#008378",
+              "outline-variant": "#bcc9c6",
+              "surface-bright": "#f8f9ff",
+              "surface-container-highest": "#d3e4fe",
+              "on-secondary": "#ffffff",
+              "on-surface-variant": "#3d4947",
+              "on-error-container": "#93000a",
+              background: "#f8f9ff",
+              "surface-container-low": "#eff4ff",
+              "primary-fixed": "#89f5e7",
+              "on-tertiary": "#ffffff",
+              "on-primary-container": "#f4fffc",
+              "error-container": "#ffdad6",
+              "secondary-container": "#316bf3",
+              "surface-container-high": "#dce9ff",
+            },
+            borderRadius: {
+              DEFAULT: "0.25rem",
+              lg: "0.5rem",
+              xl: "0.75rem",
+              full: "9999px",
+            },
+            spacing: {
+              "container-max": "1280px",
+              xs: "4px",
+              xl: "32px",
+              lg: "24px",
+              gutter: "24px",
+              xxl: "48px",
+              sm: "8px",
+              base: "8px",
+              md: "16px",
+              columns: "12",
+            },
+            fontFamily: {
+              h1: ["Inter"],
+              "body-lg": ["Inter"],
+              "label-sm": ["Inter"],
+              "label-md": ["Inter"],
+              "body-md": ["Inter"],
+              h3: ["Inter"],
+              h2: ["Inter"],
+              "body-sm": ["Inter"],
+            },
+            fontSize: {
+              h1: [
+                "32px",
+                { lineHeight: "1.2", letterSpacing: "0", fontWeight: "700" },
+              ],
+              "body-lg": [
+                "18px",
+                { lineHeight: "1.6", letterSpacing: "0", fontWeight: "400" },
+              ],
+              "label-sm": [
+                "12px",
+                { lineHeight: "1", letterSpacing: "0", fontWeight: "500" },
+              ],
+              "label-md": [
+                "14px",
+                { lineHeight: "1", letterSpacing: "0", fontWeight: "600" },
+              ],
+              "body-md": [
+                "16px",
+                { lineHeight: "1.5", letterSpacing: "0", fontWeight: "400" },
+              ],
+              h3: [
+                "20px",
+                { lineHeight: "1.4", letterSpacing: "0", fontWeight: "600" },
+              ],
+              h2: [
+                "24px",
+                { lineHeight: "1.3", letterSpacing: "0", fontWeight: "600" },
+              ],
+              "body-sm": [
+                "14px",
+                { lineHeight: "1.5", letterSpacing: "0", fontWeight: "400" },
+              ],
+            },
+          },
+        },
+      };
+    </script>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="bg-background text-on-background min-h-screen flex flex-col">
+    <header class="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-md border-b border-slate-200 shadow-sm">
+      <div class="flex justify-between items-center h-16 px-6 max-w-[1440px] mx-auto">
+        <div class="flex items-center gap-8">
+          <div class="text-xl font-bold tracking-normal text-teal-900 flex items-center gap-2">
+            <span class="material-symbols-outlined text-primary">contract_edit</span>
+            Job Decoder
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="hidden sm:inline-flex items-center gap-2 rounded-full bg-surface-container-high px-3 py-1.5 text-label-sm font-label-sm text-primary">
+            <span class="h-2 w-2 rounded-full bg-primary"></span>
+            Explainable scoring
+          </span>
+          <span
+            id="aiDebugBadge"
+            class="hidden sm:inline-flex items-center rounded-full border border-outline-variant bg-white px-2.5 py-1 text-[11px] font-semibold text-on-surface-variant"
+            title="Development-only analysis source"
+          >
+            AI: waiting
+          </span>
+          <button
+            id="topAnalyzeButton"
+            class="hidden sm:inline-flex bg-primary text-white px-4 py-2 rounded-lg font-label-md active:scale-95 transition-transform"
+            type="button"
+          >
+            Magic Decode
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 mt-16 p-6 lg:p-8 max-w-[1440px] mx-auto w-full">
+      <div class="mb-6 inline-flex rounded-xl border border-outline-variant bg-white p-1 shadow-sm">
+        <button id="decodeModeButton" class="mode-button active" type="button">Decode Job</button>
+        <button id="matchModeButton" class="mode-button" type="button">Match Resume</button>
+      </div>
+
+      <div class="grid grid-cols-12 gap-gutter h-full">
+        <section class="col-span-12 lg:col-span-5 flex flex-col gap-6">
+          <div class="flex flex-col gap-2">
+            <h1 class="font-h1 text-h1 text-on-background">Job Decoder</h1>
+            <p class="font-body-md text-body-md text-on-surface-variant">
+              Uncover exactly what hiring managers are looking for.
+            </p>
+          </div>
+
+          <div class="bg-white border border-outline-variant rounded-xl shadow-sm p-lg flex flex-col gap-md flex-1 min-h-[500px]">
+            <div id="decodeInputPanel" class="flex flex-col gap-md flex-1">
+              <div class="flex items-center justify-between gap-4">
+                <label class="font-label-md text-label-md text-on-surface" for="jobDescription">
+                  Job Description
+                </label>
+                <span id="charCount" class="text-label-sm font-label-sm text-on-surface-variant">
+                  0 characters
+                </span>
+              </div>
+
+              <textarea
+                id="jobDescription"
+                class="flex-1 w-full p-md bg-surface-bright border border-outline-variant rounded-lg font-body-sm text-body-sm focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-all resize-none min-h-[400px]"
+                placeholder="Paste the job description here..."
+              ></textarea>
+
+              <div class="flex flex-col gap-xs">
+                <p class="font-label-sm text-label-sm text-on-surface-variant">Try a sample:</p>
+                <div class="flex flex-wrap gap-2">
+                  <button id="sampleButton" class="text-secondary font-label-sm hover:underline" type="button">
+                    Data Analyst Intern
+                  </button>
+                  <span class="text-outline-variant">•</span>
+                  <button id="sampleBackendButton" class="text-secondary font-label-sm hover:underline" type="button">
+                    Backend Engineer
+                  </button>
+                  <span class="text-outline-variant">•</span>
+                  <button id="sampleMarketingButton" class="text-secondary font-label-sm hover:underline" type="button">
+                    Marketing Associate
+                  </button>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-md mt-auto pt-md border-t border-slate-100">
+                <button
+                  id="analyzeButton"
+                  class="bg-primary text-on-primary px-xl py-3 rounded-lg font-label-md flex items-center gap-2 hover:bg-primary-container transition-all shadow-md active:scale-95"
+                  type="button"
+                >
+                  <span class="material-symbols-outlined filled">analytics</span>
+                  Analyze Job
+                </button>
+                <button
+                  id="clearButton"
+                  class="text-on-surface-variant px-lg py-3 rounded-lg font-label-md hover:bg-surface-container transition-all active:scale-95"
+                  type="button"
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+
+            <div id="matchInputPanel" class="hidden flex flex-col gap-md flex-1">
+              <div class="grid gap-md">
+                <div class="flex flex-col gap-sm">
+                  <div class="flex items-center justify-between gap-4">
+                    <label class="font-label-md text-label-md text-on-surface" for="matchJobDescription">Job Description</label>
+                    <span id="matchJobCharCount" class="text-label-sm font-label-sm text-on-surface-variant">0 characters</span>
+                  </div>
+                  <textarea
+                    id="matchJobDescription"
+                    class="w-full p-md bg-surface-bright border border-outline-variant rounded-lg font-body-sm text-body-sm focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-all resize-none min-h-[220px]"
+                    placeholder="Paste the job description here..."
+                  ></textarea>
+                </div>
+
+                <div class="flex flex-col gap-sm">
+                  <div class="flex items-center justify-between gap-4">
+                    <label class="font-label-md text-label-md text-on-surface" for="resumeText">Resume Text</label>
+                    <span id="resumeCharCount" class="text-label-sm font-label-sm text-on-surface-variant">0 characters</span>
+                  </div>
+                  <textarea
+                    id="resumeText"
+                    class="w-full p-md bg-surface-bright border border-outline-variant rounded-lg font-body-sm text-body-sm focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-all resize-none min-h-[220px]"
+                    placeholder="Paste your resume text here..."
+                  ></textarea>
+                </div>
+              </div>
+
+              <button id="sampleMatchButton" class="text-secondary font-label-sm hover:underline self-start" type="button">
+                Load sample job + resume
+              </button>
+
+              <div class="flex flex-wrap items-center gap-md mt-auto pt-md border-t border-slate-100">
+                <button
+                  id="analyzeMatchButton"
+                  class="bg-primary text-on-primary px-xl py-3 rounded-lg font-label-md flex items-center gap-2 hover:bg-primary-container transition-all shadow-md active:scale-95"
+                  type="button"
+                >
+                  <span class="material-symbols-outlined filled">compare_arrows</span>
+                  Analyze Match
+                </button>
+                <button
+                  id="clearMatchButton"
+                  class="text-on-surface-variant px-lg py-3 rounded-lg font-label-md hover:bg-surface-container transition-all active:scale-95"
+                  type="button"
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="col-span-12 lg:col-span-7 flex flex-col gap-6" aria-live="polite">
+          <div class="flex justify-between items-center gap-4">
+            <h2 class="font-h2 text-h2 text-on-background flex items-center gap-2">
+              <span class="material-symbols-outlined text-tertiary-container">auto_awesome</span>
+              Analysis Results
+            </h2>
+            <div class="flex items-center gap-2 bg-surface-container-high px-3 py-1.5 rounded-full border border-surface-variant">
+              <div id="liveDot" class="w-2 h-2 rounded-full bg-primary"></div>
+              <span id="liveStatus" class="font-label-sm text-label-sm text-primary">Ready</span>
+            </div>
+          </div>
+
+          <div id="emptyState" class="bg-white border border-outline-variant rounded-xl shadow-sm p-lg min-h-[520px] flex flex-col items-center justify-center text-center gap-4">
+            <div class="h-16 w-16 rounded-xl bg-primary-fixed text-on-primary-fixed flex items-center justify-center">
+              <span class="material-symbols-outlined text-4xl">contract_edit</span>
+            </div>
+            <div>
+              <h3 class="font-h3 text-h3 text-on-background">Ready to decode a role</h3>
+              <p class="font-body-sm text-body-sm text-on-surface-variant max-w-md">
+                Paste a job posting to reveal the top skills, evidence phrases, priority keywords,
+                resume impact suggestions, and role-fit summary.
+              </p>
+            </div>
+          </div>
+
+          <div id="loadingState" class="hidden bg-white border border-outline-variant rounded-xl shadow-sm p-lg min-h-[520px] flex flex-col items-center justify-center text-center gap-4">
+            <div class="loader"></div>
+            <div>
+              <h3 class="font-h3 text-h3 text-on-background">Analyzing the posting</h3>
+              <p class="font-body-sm text-body-sm text-on-surface-variant max-w-md">
+                Scoring frequency, requirement sections, tools, qualifications, and responsibility phrases.
+              </p>
+            </div>
+          </div>
+
+          <div id="errorState" class="hidden bg-error-container border border-error rounded-xl shadow-sm p-lg min-h-[320px] flex flex-col items-center justify-center text-center gap-3">
+            <span class="material-symbols-outlined text-error text-4xl">error</span>
+            <h3 class="font-h3 text-h3 text-on-error-container">Could not analyze this posting</h3>
+            <p id="errorMessage" class="font-body-sm text-body-sm text-on-error-container max-w-md">
+              Please check the input and try again.
+            </p>
+          </div>
+
+          <div id="resultsState" class="hidden grid grid-cols-1 md:grid-cols-2 gap-gutter">
+            <div class="col-span-1 md:col-span-2 bg-white border border-outline-variant rounded-xl shadow-sm p-lg flex flex-col sm:flex-row items-start sm:items-center gap-xl relative overflow-hidden">
+              <div class="absolute top-0 right-0 p-4 opacity-5">
+                <span class="material-symbols-outlined text-8xl">stars</span>
+              </div>
+              <div class="relative w-24 h-24 flex items-center justify-center shrink-0">
+                <svg class="w-full h-full -rotate-90" aria-hidden="true">
+                  <circle class="text-slate-100" cx="48" cy="48" fill="transparent" r="40" stroke="currentColor" stroke-width="8"></circle>
+                  <circle id="scoreRing" class="text-primary" cx="48" cy="48" fill="transparent" r="40" stroke="currentColor" stroke-dasharray="251" stroke-dashoffset="50" stroke-width="8"></circle>
+                </svg>
+                <span id="roleFitScore" class="absolute font-h2 text-h2 text-on-background">80%</span>
+              </div>
+              <div class="flex flex-col gap-1 flex-1">
+                <h3 class="font-label-md text-label-md text-primary uppercase tracking-normal">Role Fit Summary</h3>
+                <p id="roleFitSummary" class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed"></p>
+              </div>
+            </div>
+
+            <div id="skillCards" class="flex flex-col gap-gutter"></div>
+
+            <div class="flex flex-col gap-gutter">
+              <div class="bg-white border border-outline-variant rounded-xl shadow-sm p-lg">
+                <h3 class="font-label-md text-label-md text-on-background mb-4 flex items-center gap-2">
+                  <span class="material-symbols-outlined text-primary">label</span>
+                  Priority Keywords
+                </h3>
+                <div id="keywordList" class="flex flex-wrap gap-2"></div>
+              </div>
+
+              <div class="bg-white border border-outline-variant rounded-xl shadow-sm p-lg flex-1">
+                <h3 class="font-label-md text-label-md text-on-background mb-4 flex items-center gap-2">
+                  <span class="material-symbols-outlined text-secondary">edit_document</span>
+                  Resume Impact
+                </h3>
+                <ul id="resumeBullets" class="flex flex-col gap-4"></ul>
+                <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+                  <span id="confidenceLabel" class="font-label-sm text-label-sm text-on-surface-variant">AI Confidence: local fallback</span>
+                  <span class="text-primary font-label-sm flex items-center gap-1">
+                    Customize before using
+                    <span class="material-symbols-outlined text-xs">arrow_forward</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="matchResultsState" class="hidden grid grid-cols-1 md:grid-cols-2 gap-gutter">
+            <div class="col-span-1 md:col-span-2 bg-white border border-outline-variant rounded-xl shadow-sm p-lg flex flex-col sm:flex-row items-start sm:items-center gap-xl">
+              <div class="relative w-24 h-24 flex items-center justify-center shrink-0">
+                <svg class="w-full h-full -rotate-90" aria-hidden="true">
+                  <circle class="text-slate-100" cx="48" cy="48" fill="transparent" r="40" stroke="currentColor" stroke-width="8"></circle>
+                  <circle id="matchScoreRing" class="text-primary" cx="48" cy="48" fill="transparent" r="40" stroke="currentColor" stroke-dasharray="251" stroke-dashoffset="50" stroke-width="8"></circle>
+                </svg>
+                <span id="matchScore" class="absolute font-h2 text-h2 text-on-background">0%</span>
+              </div>
+              <div>
+                <h3 class="font-label-md text-label-md text-primary uppercase tracking-normal">Resume Match Summary</h3>
+                <p id="matchSummary" class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed"></p>
+              </div>
+            </div>
+
+            <div id="matchedSkillsList" class="flex flex-col gap-gutter"></div>
+
+            <div class="flex flex-col gap-gutter">
+              <section class="bg-white border border-outline-variant rounded-xl shadow-sm p-lg">
+                <h3 class="font-label-md text-label-md text-on-background mb-4 flex items-center gap-2">
+                  <span class="material-symbols-outlined text-tertiary">warning</span>
+                  Missing Or Weak Skills
+                </h3>
+                <div id="gapSkillsList" class="flex flex-col gap-3"></div>
+              </section>
+
+              <section class="bg-white border border-outline-variant rounded-xl shadow-sm p-lg">
+                <h3 class="font-label-md text-label-md text-on-background mb-4 flex items-center gap-2">
+                  <span class="material-symbols-outlined text-secondary">edit_document</span>
+                  Targeted Rewrites
+                </h3>
+                <ul id="matchRewriteList" class="flex flex-col gap-4"></ul>
+              </section>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="bg-white border-t border-slate-100 w-full py-6 mt-auto">
+      <div class="flex flex-col md:flex-row justify-between items-center px-8 max-w-7xl mx-auto">
+        <p class="text-[12px] font-normal text-slate-500">
+          Job Decoder AI. Precision career tools for honest resume tailoring.
+        </p>
+      </div>
+    </footer>
+
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,10 @@
+.env
+.venv
+.pytest_cache
+.superpowers
+__pycache__
+*.pyc
+.DS_Store
+backend/tests
+docs/superpowers
+debug_gemini_response.py
