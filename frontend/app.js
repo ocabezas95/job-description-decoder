@@ -122,11 +122,11 @@ function updateAiDebugBadge(data) {
     return;
   }
 
-  const fromGemini = data.analysis_source === "gemini";
-  aiDebugBadge.textContent = fromGemini
-    ? `AI: Gemini (${data.model || "model"})`
+  const fromGroq = data.analysis_source === "groq";
+  aiDebugBadge.textContent = fromGroq
+    ? `AI: Groq (${data.model || "model"})`
     : `AI: fallback${data.fallback_reason ? ` (${data.fallback_reason})` : ""}`;
-  aiDebugBadge.className = fromGemini
+  aiDebugBadge.className = fromGroq
     ? "hidden sm:inline-flex items-center rounded-full border border-primary-fixed bg-primary-fixed px-2.5 py-1 text-[11px] font-semibold text-on-primary-fixed-variant"
     : "hidden sm:inline-flex items-center rounded-full border border-tertiary-fixed bg-tertiary-fixed px-2.5 py-1 text-[11px] font-semibold text-on-tertiary-fixed-variant";
 }
