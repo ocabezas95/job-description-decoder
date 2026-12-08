@@ -9,17 +9,9 @@ logger = logging.getLogger(__name__)
 
 
 def analyze_with_ai_fallback(job_description: str) -> Dict[str, object]:
-    with open("/tmp/analysis_service.log", "a") as f:
-        f.write(f"analyze_with_ai_fallback() called\n")
     job_family = detect_job_family(job_description)
-    with open("/tmp/analysis_service.log", "a") as f:
-        f.write(f"job_family detected: {job_family}\n")
     fallback_result = analyze_job_description(job_description)
-    with open("/tmp/analysis_service.log", "a") as f:
-        f.write(f"fallback_result computed, calling enhance_with_gemini\n")
     result = enhance_with_gemini(job_description, fallback_result, job_family=job_family)
-    with open("/tmp/analysis_service.log", "a") as f:
-        f.write(f"enhance_with_gemini returned, analysis_source={result.get('analysis_source')}\n")
     logger.info(
         "analysis_orchestrated",
         extra={

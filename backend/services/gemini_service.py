@@ -100,9 +100,7 @@ def enhance_with_gemini(
 ) -> Dict[str, object]:
     api_key = os.getenv("GEMINI_API_KEY")
     model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
-    debug_msg = f"[DEBUG] enhance_with_gemini: api_key={api_key[:20] if api_key else 'None'}..., model={model}"
-    with open("/tmp/gemini_debug.log", "a") as f:
-        f.write(debug_msg + "\n")
+    logger.info("gemini_analysis_started", extra={"model": model})
     if not api_key:
         logger.info("gemini_fallback", extra={"reason": "GEMINI_API_KEY not configured"})
         return _with_analysis_metadata(
