@@ -47,8 +47,8 @@ try:
         print(f"Top skills count: {len(response_data.get('top_skills', []))}")
         print()
         
-        if response_data.get('analysis_source') == 'gemini':
-            print("✅ SUCCESS! API is using Gemini!")
+        if response_data.get('analysis_source') == 'groq':
+            print("✅ SUCCESS! API is using Groq!")
         else:
             print(f"❌ Using fallback. Reason: {response_data.get('fallback_reason')}")
             

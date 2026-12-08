@@ -61,8 +61,8 @@ print(f"Top skills count: {len(result.get('top_skills', []))}")
 print(f"Keywords count: {len(result.get('keywords', []))}")
 print()
 
-if result.get('analysis_source') == 'gemini':
-    print("✅ SUCCESS! Gemini analysis is working!")
+if result.get('analysis_source') == 'groq':
+    print("✅ SUCCESS! Groq analysis is working!")
 else:
     print(f"❌ FALLBACK USED! Reason: {result.get('fallback_reason')}")
     print(f"Top skills from fallback:")
