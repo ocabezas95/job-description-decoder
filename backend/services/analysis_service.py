@@ -1,7 +1,7 @@
 import logging
 from typing import Dict
 
-from backend.services.gemini_service import enhance_resume_match_with_gemini, enhance_with_gemini
+from backend.services.groq_service import enhance_resume_match_with_groq, enhance_with_groq
 from backend.services.job_analyzer import analyze_job_description, detect_job_family
 from backend.services.resume_matcher import analyze_resume_match
 
@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 def analyze_with_ai_fallback(job_description: str) -> Dict[str, object]:
     job_family = detect_job_family(job_description)
     fallback_result = analyze_job_description(job_description)
-    result = enhance_with_gemini(job_description, fallback_result, job_family=job_family)
+    result = enhance_with_groq(job_description, fallback_result, job_family=job_family)
     logger.info(
         "analysis_orchestrated",
         extra={
@@ -30,7 +30,7 @@ def analyze_with_ai_fallback(job_description: str) -> Dict[str, object]:
 def match_resume_with_ai_fallback(job_description: str, resume_text: str) -> Dict[str, object]:
     job_family = detect_job_family(job_description)
     fallback_result = analyze_resume_match(job_description, resume_text)
-    result = enhance_resume_match_with_gemini(
+    result = enhance_resume_match_with_groq(
         job_description=job_description,
         resume_text=resume_text,
         fallback_result=fallback_result,

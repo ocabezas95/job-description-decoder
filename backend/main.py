@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from backend.core.security import (
-    InMemoryRateLimitMiddleware,
+    RateLimitMiddleware,
     RequestSizeLimitMiddleware,
     SecurityHeadersMiddleware,
     get_allowed_origins,
@@ -41,7 +41,7 @@ app.add_middleware(
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(RequestSizeLimitMiddleware)
 app.add_middleware(
-    InMemoryRateLimitMiddleware,
+    RateLimitMiddleware,
     protected_paths={"/analyze", "/match", "/analyze-match"},
 )
 

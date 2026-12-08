@@ -1,16 +1,49 @@
+import asyncio
+import hashlib
+import ipaddress
+import json
+import logging
 import os
 import time
+import urllib.error
+import urllib.request
+import uuid
 from collections import defaultdict, deque
-from typing import Deque, Dict, Iterable, List
+from typing import Deque, Dict, Iterable, List, Optional, Tuple
+from urllib.parse import urlparse
 
 from fastapi import Request, Response
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
+logger = logging.getLogger(__name__)
+
 MAX_TEXT_CHARS = 15000
 MAX_REQUEST_BYTES = 45000
 RATE_LIMIT_REQUESTS = 20
 RATE_LIMIT_WINDOW_SECONDS = 60
+RATE_LIMIT_STORE_TIMEOUT_SECONDS = 2
+
+RATE_LIMIT_SCRIPT = """
+local current_time = redis.call("TIME")
+local now_ms = tonumber(current_time[1]) * 1000 + math.floor(tonumber(current_time[2]) / 1000)
+local window_ms = tonumber(ARGV[1])
+local request_limit = tonumber(ARGV[2])
+
+redis.call("ZREMRANGEBYSCORE", KEYS[1], "-inf", now_ms - window_ms)
+local request_count = redis.call("ZCARD", KEYS[1])
+if request_count >= request_limit then
+    local oldest = redis.call("ZRANGE", KEYS[1], 0, 0, "WITHSCORES")
+    local retry_after = math.ceil((tonumber(oldest[2]) + window_ms - now_ms) / 1000)
+    return {0, math.max(1, retry_after)}
+end
+
+redis.call("ZADD", KEYS[1], now_ms, ARGV[3])
+redis.call("PEXPIRE", KEYS[1], window_ms)
+return {1, 0}
+"""
+
+RATE_LIMIT_UNAVAILABLE_DETAIL = "Rate limit service unavailable. Please try again later."
 
 
 def get_allowed_origins() -> List[str]:
@@ -45,7 +78,7 @@ class RequestSizeLimitMiddleware(BaseHTTPMiddleware):
         return await call_next(request)
 
 
-class InMemoryRateLimitMiddleware(BaseHTTPMiddleware):
+class RateLimitMiddleware(BaseHTTPMiddleware):
     def __init__(
         self,
         app,
@@ -57,24 +90,137 @@ class InMemoryRateLimitMiddleware(BaseHTTPMiddleware):
         self.protected_paths = set(protected_paths)
         self.request_limit = request_limit
         self.window_seconds = window_seconds
+        self.redis_url = os.getenv("UPSTASH_REDIS_REST_URL", "").strip().rstrip("/")
+        self.redis_token = os.getenv("UPSTASH_REDIS_REST_TOKEN", "").strip()
+        self.is_vercel = os.getenv("VERCEL") == "1"
         self.requests_by_client: Dict[str, Deque[float]] = defaultdict(deque)
 
     async def dispatch(self, request: Request, call_next):
         if request.url.path not in self.protected_paths:
             return await call_next(request)
 
-        client_host = request.client.host if request.client else "unknown"
+        if self.redis_url or self.redis_token or self.is_vercel:
+            if not self._has_valid_store_configuration():
+                logger.error("rate_limit_store_misconfigured")
+                return self._unavailable_response()
+
+            client_ip = self._get_client_ip(request)
+            if client_ip is None:
+                logger.error("rate_limit_client_ip_unavailable")
+                return self._unavailable_response()
+
+            try:
+                allowed, retry_after = await asyncio.to_thread(
+                    self._check_shared_limit,
+                    client_ip,
+                )
+            except (
+                OSError,
+                TimeoutError,
+                urllib.error.URLError,
+                json.JSONDecodeError,
+                KeyError,
+                TypeError,
+                ValueError,
+            ) as exc:
+                logger.error(
+                    "rate_limit_store_error error_type=%s",
+                    type(exc).__name__,
+                )
+                return self._unavailable_response()
+
+            if not allowed:
+                return self._limited_response(retry_after)
+            return await call_next(request)
+
+        client_ip = self._get_client_ip(request) or "unknown"
+        if not self._allow_in_memory(client_ip):
+            return self._limited_response(self.window_seconds)
+
+        return await call_next(request)
+
+    def _has_valid_store_configuration(self) -> bool:
+        parsed_url = urlparse(self.redis_url)
+        return bool(
+            self.redis_url
+            and self.redis_token
+            and parsed_url.scheme == "https"
+            and parsed_url.netloc
+        )
+
+    def _get_client_ip(self, request: Request) -> Optional[str]:
+        if self.is_vercel:
+            forwarded_for = request.headers.get("x-forwarded-for")
+            if not forwarded_for:
+                return None
+            candidate = forwarded_for.split(",", 1)[0].strip()
+            try:
+                return str(ipaddress.ip_address(candidate))
+            except ValueError:
+                return None
+
+        return request.client.host if request.client else None
+
+    def _check_shared_limit(self, client_ip: str) -> Tuple[bool, int]:
+        client_key = hashlib.sha256(client_ip.encode("utf-8")).hexdigest()
+        redis_key = f"job-description-decoder:rate-limit:{client_key}"
+        command = [
+            "EVAL",
+            RATE_LIMIT_SCRIPT,
+            "1",
+            redis_key,
+            str(self.window_seconds * 1000),
+            str(self.request_limit),
+            uuid.uuid4().hex,
+        ]
+        request = urllib.request.Request(
+            self.redis_url,
+            data=json.dumps(command).encode("utf-8"),
+            headers={
+                "Authorization": f"Bearer {self.redis_token}",
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(
+            request,
+            timeout=RATE_LIMIT_STORE_TIMEOUT_SECONDS,
+        ) as response:
+            response_data = json.loads(response.read().decode("utf-8"))
+
+        result = response_data["result"]
+        if (
+            not isinstance(result, list)
+            or len(result) != 2
+            or type(result[0]) is not int
+            or type(result[1]) is not int
+        ):
+            raise ValueError("Invalid rate limit response")
+        return result[0] == 1, max(1, result[1])
+
+    def _allow_in_memory(self, client_ip: str) -> bool:
         now = time.monotonic()
-        timestamps = self.requests_by_client[client_host]
+        timestamps = self.requests_by_client[client_ip]
         while timestamps and now - timestamps[0] > self.window_seconds:
             timestamps.popleft()
 
         if len(timestamps) >= self.request_limit:
-            return JSONResponse(
-                content={"detail": "Too many analysis requests. Please wait a minute and try again."},
-                status_code=429,
-                headers={"Retry-After": str(self.window_seconds)},
-            )
+            return False
 
         timestamps.append(now)
-        return await call_next(request)
+        return True
+
+    @staticmethod
+    def _limited_response(retry_after: int) -> JSONResponse:
+        return JSONResponse(
+            content={"detail": "Too many analysis requests. Please wait a minute and try again."},
+            status_code=429,
+            headers={"Retry-After": str(retry_after)},
+        )
+
+    @staticmethod
+    def _unavailable_response() -> JSONResponse:
+        return JSONResponse(
+            content={"detail": RATE_LIMIT_UNAVAILABLE_DETAIL},
+            status_code=503,
+        )
