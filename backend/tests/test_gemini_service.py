@@ -1,3 +1,5 @@
+import builtins
+import io
 import json
 import urllib.error
 
@@ -52,6 +54,34 @@ MATCH_REPORT = {
     "resume_rewrites": ["Applied SQL in [project] to improve [metric]."],
     "match_summary": "Local summary.",
 }
+
+
+def test_gemini_does_not_log_api_key_or_write_debug_file(monkeypatch, caplog):
+    api_key = "sensitive-test-api-key"
+    opened_paths = []
+    original_open = builtins.open
+    caplog.set_level("INFO", logger=gemini_service.__name__)
+
+    def tracking_open(file, *args, **kwargs):
+        opened_paths.append(file)
+        if file == "/tmp/gemini_debug.log":
+            return io.StringIO()
+        return original_open(file, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "open", tracking_open)
+    monkeypatch.setenv("GEMINI_API_KEY", api_key)
+    monkeypatch.setattr(
+        gemini_service,
+        "_call_gemini",
+        lambda *args: (None, "api_error", None),
+    )
+
+    result = gemini_service.enhance_with_gemini("Retail job", FALLBACK_RESULT, "retail")
+
+    assert result["analysis_source"] == "rule_based_fallback"
+    assert "/tmp/gemini_debug.log" not in opened_paths
+    assert api_key not in caplog.text
+    assert "gemini_analysis_started" in caplog.text
 
 
 class FakeResponse:
