@@ -7,4 +7,4 @@ __pycache__
 .DS_Store
 backend/tests
 docs/superpowers
-debug_gemini_response.py
+debug_groq_response.py

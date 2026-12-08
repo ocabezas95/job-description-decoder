@@ -4,7 +4,7 @@ Analyze job descriptions, extract hiring signals, and compare resumes against th
 
 Job Description Decoder helps early-career candidates understand what a posting is asking for before they apply. Users can paste a job description to extract top skills, keywords, supporting evidence, and resume-ready phrasing, or paste both a job description and resume text to compare fit.
 
-The project is structured as a small production-style app: FastAPI routes expose the analysis workflows, deterministic services provide explainable fallback behavior, optional Gemini calls polish results when configured, and a static frontend provides the paste-only workspace.
+The project is structured as a small production-style app: FastAPI routes expose the analysis workflows, deterministic services provide explainable fallback behavior, optional Groq calls polish results when configured, and a static frontend provides the paste-only workspace.
 
 ## Demo
 **Try the live app here:** [Job Description Decoder](https://jobdescriptiondecoder.vercel.app/)
@@ -21,7 +21,7 @@ The project is structured as a small production-style app: FastAPI routes expose
 - Job description analysis with top skills, evidence, keywords, resume bullets, and role-fit summary
 - Resume-to-job matching with score, matched skills, weak skills, missing skills, and rewrite suggestions
 - Explainable deterministic scoring for local fallback behavior
-- Optional Gemini enhancement through `GEMINI_API_KEY`
+- Optional Groq enhancement through `GROQ_API_KEY`
 - Prompt-injection guardrails for pasted job and resume text
 - Request size limits, restricted CORS configuration, rate limiting, and security headers
 - Static HTML/CSS/JavaScript frontend with decode and match modes
@@ -31,7 +31,7 @@ The project is structured as a small production-style app: FastAPI routes expose
 
 - Backend: Python, FastAPI, Pydantic, Uvicorn
 - Frontend: HTML, CSS, vanilla JavaScript, Tailwind CDN, Material Symbols
-- AI integration: Google Gemini Generative Language API through `urllib`
+- AI integration: Groq Chat Completions API through `urllib`
 - Testing: pytest, FastAPI TestClient, httpx
 - Deployment target: Vercel with `@vercel/python` and static frontend routes
 
@@ -39,7 +39,7 @@ The project is structured as a small production-style app: FastAPI routes expose
 
 - Python 3.10 or newer
 - `pip`
-- Optional: a Gemini API key if you want AI-polished results instead of the local rule-based fallback
+- Optional: a Groq API key if you want AI-polished results instead of the local rule-based fallback
 
 ## Installation
 
@@ -57,17 +57,25 @@ The app loads a root `.env` file at startup if one exists. Real environment vari
 
 | Name | Description | Example | Required |
 | --- | --- | --- | --- |
-| `GEMINI_API_KEY` | Google Gemini API key used to enhance analysis and match reports. When omitted, the app returns deterministic fallback results. | `AIza...` | No |
-| `GEMINI_MODEL` | Gemini model name used by the enhancement service. | `gemini-2.5-flash` | No |
+| `GROQ_API_KEY` | Groq API key used to enhance analysis and match reports. When omitted, the app returns deterministic fallback results. | Set in deployment secrets | No |
+| `GROQ_MODEL` | Groq model name used by the enhancement service. | `openai/gpt-oss-20b` | No |
 | `ALLOWED_ORIGINS` | Comma-separated list of browser origins allowed by CORS. Defaults to local frontend origins. | `http://localhost:3000,http://127.0.0.1:3000` | No |
+| `UPSTASH_REDIS_REST_URL` | Upstash Redis REST endpoint used for shared production rate limiting. | `https://<database>.upstash.io` | Required on Vercel |
+| `UPSTASH_REDIS_REST_TOKEN` | Bearer token for the Upstash Redis REST endpoint. | Set in deployment secrets | Required on Vercel |
 
 Example local `.env`:
 
 ```bash
-GEMINI_API_KEY=your_api_key_here
-GEMINI_MODEL=gemini-2.5-flash
+GROQ_API_KEY=your_groq_api_key_here
+GROQ_MODEL=openai/gpt-oss-20b
 ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
 ```
+
+For local development, omit both Upstash variables to use the in-memory rate limiter. If either is configured, both are required and requests fail with `503` if the shared store is unavailable. Vercel deployments require both variables and fail closed with `503` when the shared limiter is not configured or cannot be reached. The limiter uses Vercel's `x-forwarded-for` client IP in production.
+
+### Groq usage controls
+
+Groq rate limits are organization-wide request and token quotas, not a dollar-spend cap. Before production, review the current limits in Groq Console → Settings → Limits and configure any account-level billing cap or alert available for your plan. The app's per-client request limiter helps control abuse; it is not a provider-spend limit. See [Groq's rate-limit documentation](https://console.groq.com/docs/rate-limits).
 
 ## Run locally
 
@@ -176,6 +184,7 @@ Possible errors:
 | `413` | Request body exceeds the configured request size limit. |
 | `422` | Request body fails schema validation. |
 | `429` | Too many analysis requests from the same client in the rate-limit window. |
+| `503` | Shared rate-limit store is unavailable or not configured for the deployment. |
 | `500` | Unexpected analysis failure. |
 
 ### `POST /match`
@@ -244,7 +253,7 @@ job_description_decoder/
 ├── backend/
 │   ├── core/                    # Security, CORS, rate limiting
 │   ├── routes/                  # FastAPI endpoints
-│   ├── services/                # Job analysis, resume matching, Gemini integration
+│   ├── services/                # Job analysis, resume matching, Groq integration
 │   ├── tests/                   # Backend tests
 │   ├── utils/                   # Text cleaning and env helpers
 │   └── main.py                  # FastAPI app setup
@@ -272,14 +281,14 @@ Skill scores consider:
 
 The resume matcher reuses the job analysis, searches resume sentences for skill aliases, and classifies each top skill as strong, weak, or missing based on whether the resume gives enough action and outcome context. Suggestions use placeholders such as `[project]`, `[tool]`, `[metric]`, `[dataset]`, and `[team]` so users can add truthful details.
 
-When Gemini is configured, `backend/services/gemini_service.py` sends the deterministic output plus guarded user content to Gemini and validates the returned JSON shape. If the API key is missing, the request fails, the response is invalid, or retries are exhausted, the app returns the local fallback result with metadata explaining why.
+When Groq is configured, `backend/services/groq_service.py` sends the deterministic output plus guarded user content to Groq and validates the returned JSON against the `/analyze` or `/match` Pydantic schema. The provider request has a 15-second timeout; the Vercel function is configured for a 20-second maximum duration. If the API key is missing, the request fails or times out, the provider rate-limits the request, or the response is invalid, the app returns the local fallback result with metadata explaining why.
 
 ## Security notes
 
-- Pasted job descriptions and resumes are treated as untrusted content before Gemini calls.
+- Pasted job descriptions and resumes are treated as untrusted content before Groq calls.
 - The API limits each text field to 15,000 characters.
 - Requests larger than 45,000 bytes receive `413`.
-- `/analyze`, `/match`, and `/analyze-match` are limited to 20 requests per client per 60 seconds in memory.
+- `/analyze`, `/match`, and `/analyze-match` are limited to 20 requests per client per 60 seconds. Local development uses an in-memory limiter; Vercel requires the shared Upstash Redis limiter.
 - API responses include `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and `Content-Security-Policy`.
 - Set `ALLOWED_ORIGINS` to the deployed frontend URL before production deployment.
 
@@ -293,9 +302,9 @@ source .venv/bin/activate
 python3 -m pytest -q
 ```
 
-The tests cover route response shapes, validation errors, deterministic skill extraction, resume matching, Gemini fallback behavior, environment loading, prompt-injection checks, security headers, rate limiting, and request-size validation.
+The tests cover route response shapes, validation errors, deterministic skill extraction, resume matching, Groq structured-output and fallback behavior, environment loading, prompt-injection checks, security headers, rate limiting, and request-size validation.
 
-Some files under `backend/tests/` and `debug_gemini_response.py` are manual API/debug helpers that expect a running backend or real Gemini credentials.
+Diagnostic helpers in `scripts/` and `debug_groq_response.py` are not pytest tests. The Groq diagnostics use the configured environment and may send a request to the live Groq API.
 
 ## Deployment
 
@@ -309,10 +318,14 @@ Routes send API requests for `/analyze`, `/match`, `/analyze-match`, and `/healt
 Before deploying, configure production environment variables in Vercel:
 
 ```text
-GEMINI_API_KEY=your production key, if using Gemini
-GEMINI_MODEL=gemini-2.5-flash
+GROQ_API_KEY=your Groq API key
+GROQ_MODEL=openai/gpt-oss-20b
 ALLOWED_ORIGINS=https://your-deployed-domain.example
+UPSTASH_REDIS_REST_URL=https://your-database.upstash.io
+UPSTASH_REDIS_REST_TOKEN=your Upstash REST token
 ```
+
+In Vercel, add these values under **Project Settings → Environment Variables** for each environment you deploy. `GROQ_MODEL` is optional and defaults to `openai/gpt-oss-20b`; `GROQ_API_KEY` enables AI enhancement, while missing or failed Groq requests continue to use deterministic results. Set `ALLOWED_ORIGINS` to the exact deployed frontend origin. Both Upstash variables are required for Vercel's shared rate limiter. Redeploy after configuring or changing environment variables.
 
 ## Future Improvements
 
