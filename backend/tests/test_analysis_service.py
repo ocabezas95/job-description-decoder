@@ -25,7 +25,7 @@ def test_analyze_with_ai_fallback_does_not_write_debug_file(monkeypatch, caplog)
     monkeypatch.setattr(builtins, "open", tracking_open)
     monkeypatch.setattr(analysis_service, "detect_job_family", lambda _: "retail")
     monkeypatch.setattr(analysis_service, "analyze_job_description", lambda _: fallback_result)
-    monkeypatch.setattr(analysis_service, "enhance_with_gemini", lambda *args, **kwargs: result)
+    monkeypatch.setattr(analysis_service, "enhance_with_groq", lambda *args, **kwargs: result)
     caplog.set_level("INFO", logger=analysis_service.__name__)
 
     assert analysis_service.analyze_with_ai_fallback("Retail job") is result

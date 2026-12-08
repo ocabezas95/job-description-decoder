@@ -4,14 +4,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DIAGNOSTIC_SCRIPTS = (
-    ROOT / "scripts/gemini_api_diagnostic.py",
+    ROOT / "scripts/groq_api_diagnostic.py",
     ROOT / "scripts/api_endpoint_diagnostic.py",
     ROOT / "scripts/full_analysis_diagnostic.py",
     ROOT / "scripts/analysis_pipeline_diagnostic.py",
-    ROOT / "debug_gemini_response.py",
+    ROOT / "debug_groq_response.py",
 )
 MANUAL_TEST_FILES = (
-    "test_gemini_api.py",
+    "test_groq_api.py",
     "test_api_endpoint.py",
     "test_full_analysis.py",
     "test_analysis_pipeline.py",

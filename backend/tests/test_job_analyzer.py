@@ -8,7 +8,7 @@ from backend.services.job_analyzer import (
     generate_resume_suggestions,
     identify_top_skills,
 )
-from backend.services.gemini_service import enhance_with_gemini
+from backend.services.groq_service import enhance_with_groq
 
 
 SAMPLE_JOB = """
@@ -144,11 +144,11 @@ def test_retail_posting_returns_retail_specific_keywords():
     assert "POS systems" in result["keywords"]
 
 
-def test_gemini_without_api_key_returns_fallback(monkeypatch):
-    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+def test_groq_without_api_key_returns_fallback(monkeypatch):
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
     fallback = analyze_job_description(HEALTHCARE_JOB)
 
-    result = enhance_with_gemini(HEALTHCARE_JOB, fallback, job_family="healthcare")
+    result = enhance_with_groq(HEALTHCARE_JOB, fallback, job_family="healthcare")
 
     assert result["top_skills"] == fallback["top_skills"]
     assert result["analysis_source"] == "rule_based_fallback"
