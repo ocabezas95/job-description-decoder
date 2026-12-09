@@ -17,7 +17,7 @@ The project is structured as a small production-style app: a FastAPI route valid
 - Resume-to-job matching with score, matched skills, weak skills, missing skills, and rewrite suggestions
 - PDF and DOCX resume upload from one single-flow interface
 - AI analysis through Groq (`GROQ_API_KEY` is required)
-- Prompt-injection guardrails for pasted job and resume text
+- Prompt-injection handling for pasted job and resume text
 - Request size limits, restricted CORS configuration, rate limiting, and security headers
 - Static HTML/CSS/JavaScript frontend with a single resume-match flow
 - Vercel configuration for serving the Python API and static frontend
@@ -229,6 +229,7 @@ The provider request has a 15-second timeout; the Vercel function is configured 
 ## Security notes
 
 - Pasted job descriptions and resumes are treated as untrusted content before Groq calls.
+- The regex pattern check is only metadata for logging and is not a security boundary. The real protections are **no tools** or external actions for Groq, plus **schema-constrained** provider output revalidated by Pydantic.
 - The API limits each text field to 15,000 characters.
 - JSON and other non-upload requests larger than 45,000 bytes receive `413`. Only multipart resume uploads to `/match` and `/analyze-match` may be larger (up to 4 MB); the limit is chosen by content type, not by path alone.
 - `/match` and `/analyze-match` are limited to 20 requests per client per 60 seconds. Local development uses an in-memory limiter; Vercel requires the shared Upstash Redis limiter.
