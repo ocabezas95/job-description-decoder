@@ -7,7 +7,9 @@ Job Description Decoder helps early-career candidates understand what a posting 
 The project is structured as a small production-style app: a FastAPI route validates the input and Groq produces the match report, and a static frontend provides the workspace. There is no rule-based fallback: if Groq cannot answer, the API returns an error.
 
 ## Demo
-**Try the live app here:** [Job Description Decoder](https://jobdescriptiondecoder.vercel.app/)
+
+**Try the live app here:** [Job Description Decoder](https://jobdescriptiondecoder.vercel.app)
+
 ### Resume Match
 
 ![Resume Match](assets/match-mode.png)
@@ -52,13 +54,13 @@ cp .env.example .env   # then add your Groq API key
 
 The app loads a root `.env` file at startup if one exists. Real environment variables take precedence over values in `.env`.
 
-| Name | Description | Example | Required |
-| --- | --- | --- | --- |
-| `GROQ_API_KEY` | Groq API key used to analyze the resume against the job description. Required: when omitted, `POST /match` fails with a 503 error. | Set in deployment secrets | Yes |
-| `GROQ_MODEL` | Groq model name used for the match report. Defaults to `openai/gpt-oss-20b`. | `openai/gpt-oss-20b` | No |
-| `ALLOWED_ORIGINS` | Comma-separated list of browser origins allowed by CORS. Defaults to the local frontend origins, but setting it replaces those defaults, so keep the local origins in your local `.env`. | `http://localhost:3000,http://127.0.0.1:3000` | No |
-| `UPSTASH_REDIS_REST_URL` | Upstash Redis REST endpoint used for shared production rate limiting. | `https://<database>.upstash.io` | Required on Vercel |
-| `UPSTASH_REDIS_REST_TOKEN` | Bearer token for the Upstash Redis REST endpoint. | Set in deployment secrets | Required on Vercel |
+| Name                       | Description                                                                                                                                                                              | Example                                       | Required           |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ------------------ |
+| `GROQ_API_KEY`             | Groq API key used to analyze the resume against the job description. Required: when omitted, `POST /match` fails with a 503 error.                                                       | Set in deployment secrets                     | Yes                |
+| `GROQ_MODEL`               | Groq model name used for the match report. Defaults to `openai/gpt-oss-20b`.                                                                                                             | `openai/gpt-oss-20b`                          | No                 |
+| `ALLOWED_ORIGINS`          | Comma-separated list of browser origins allowed by CORS. Defaults to the local frontend origins, but setting it replaces those defaults, so keep the local origins in your local `.env`. | `http://localhost:3000,http://127.0.0.1:3000` | No                 |
+| `UPSTASH_REDIS_REST_URL`   | Upstash Redis REST endpoint used for shared production rate limiting.                                                                                                                    | `https://<database>.upstash.io`               | Required on Vercel |
+| `UPSTASH_REDIS_REST_TOKEN` | Bearer token for the Upstash Redis REST endpoint.                                                                                                                                        | Set in deployment secrets                     | Required on Vercel |
 
 [`.env.example`](.env.example) lists every variable. Example local `.env`:
 
@@ -139,10 +141,10 @@ Compares an uploaded PDF or DOCX resume against a pasted job description using `
 
 Multipart fields:
 
-| Field | Type | Description | Required |
-| --- | --- | --- | --- |
-| `job_description` | string | Plain-text job posting. Must be non-empty, at least 40 characters after cleaning, and no more than 15,000 characters. | Yes |
-| `resume` | file | PDF or DOCX resume, up to 4 MB. Extracted text must be at least 80 characters after cleaning and no more than 15,000 characters. | Yes |
+| Field             | Type   | Description                                                                                                                      | Required |
+| ----------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| `job_description` | string | Plain-text job posting. Must be non-empty, at least 40 characters after cleaning, and no more than 15,000 characters.            | Yes      |
+| `resume`          | file   | PDF or DOCX resume, up to 4 MB. Extracted text must be at least 80 characters after cleaning and no more than 15,000 characters. | Yes      |
 
 JSON text-only requests remain supported for compatibility: send `job_description` and `resume_text` fields as a JSON body.
 
@@ -173,16 +175,16 @@ Example response:
 
 Possible errors:
 
-| Status | Cause |
-| --- | --- |
-| `400` | Job description or resume text is empty or too short for analysis. |
-| `413` | Request body exceeds the configured request size limit. |
-| `422` | Request body fails schema validation. |
-| `429` | Too many requests from the same client in the rate-limit window, or Groq rate-limited the request. |
-| `500` | Unexpected match failure. |
-| `502` | Groq failed or returned a response that did not match the expected schema. |
-| `503` | `GROQ_API_KEY` is not configured on the server. |
-| `504` | Groq did not answer within 15 seconds. |
+| Status | Cause                                                                                              |
+| ------ | -------------------------------------------------------------------------------------------------- |
+| `400`  | Job description or resume text is empty or too short for analysis.                                 |
+| `413`  | Request body exceeds the configured request size limit.                                            |
+| `422`  | Request body fails schema validation.                                                              |
+| `429`  | Too many requests from the same client in the rate-limit window, or Groq rate-limited the request. |
+| `500`  | Unexpected match failure.                                                                          |
+| `502`  | Groq failed or returned a response that did not match the expected schema.                         |
+| `503`  | `GROQ_API_KEY` is not configured on the server.                                                    |
+| `504`  | Groq did not answer within 15 seconds.                                                             |
 
 ### `POST /analyze-match`
 
