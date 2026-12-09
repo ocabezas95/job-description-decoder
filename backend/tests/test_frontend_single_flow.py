@@ -68,3 +68,8 @@ def test_frontend_displays_input_truncation_notice():
     assert 'id="truncationNotice"' in HTML
     assert "data.input_truncated" in JS
     assert "data.truncated_fields" in JS
+
+
+def test_readme_describes_real_prompt_protection():
+    assert "no tools" in README.lower()
+    assert "schema-constrained" in README.lower() or "strict JSON" in README.lower()
