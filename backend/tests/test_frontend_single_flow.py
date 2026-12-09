@@ -5,6 +5,7 @@ ROOT = Path(__file__).resolve().parents[2]
 HTML = (ROOT / "frontend" / "index.html").read_text()
 JS = (ROOT / "frontend" / "app.js").read_text()
 README = (ROOT / "README.md").read_text()
+CLAUDE = (ROOT / "CLAUDE.md").read_text()
 
 
 def test_frontend_has_one_match_flow_and_no_decode_mode_toggle():
@@ -55,3 +56,15 @@ def test_upload_notice_explains_server_and_groq_transfer():
 
 def test_frontend_resolves_match_api_for_separate_local_servers():
     assert '127.0.0.1:8000/match' in JS
+
+
+def test_documentation_describes_upload_flow():
+    assert "Job Description Analysis" not in README
+    assert "multipart/form-data" in README
+    assert "uploaded `.pdf`/`.docx` resume" in CLAUDE
+
+
+def test_frontend_displays_input_truncation_notice():
+    assert 'id="truncationNotice"' in HTML
+    assert "data.input_truncated" in JS
+    assert "data.truncated_fields" in JS
