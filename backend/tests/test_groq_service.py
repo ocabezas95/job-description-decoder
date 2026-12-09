@@ -129,6 +129,29 @@ def test_match_uses_groq_match_schema_and_validates_nested_fields(monkeypatch):
     assert "UNTRUSTED USER-PROVIDED CONTENT" in captured["payload"]["messages"][1]["content"]
 
 
+def test_match_reports_when_resume_is_truncated_for_groq(monkeypatch):
+    enhanced = {**MATCH_FALLBACK, "match_summary": "Groq-polished match summary."}
+
+    def fake_urlopen(request, timeout):
+        payload = json.loads(request.data.decode("utf-8"))
+        user_content = json.loads(payload["messages"][1]["content"])
+        assert "x" * groq_service.MAX_MODEL_INPUT_CHARS in user_content["resume_text"]
+        return FakeGroqResponse(json.dumps(enhanced))
+
+    monkeypatch.setenv("GROQ_API_KEY", "test-groq-key")
+    monkeypatch.setattr(groq_service.urllib.request, "urlopen", fake_urlopen)
+
+    result = groq_service.enhance_resume_match_with_groq(
+        "Required: Python.",
+        "x" * 13000,
+        MATCH_FALLBACK,
+        "technology",
+    )
+
+    assert result["input_truncated"] is True
+    assert result["truncated_fields"] == ["resume_text"]
+
+
 def test_missing_groq_api_key_returns_rule_based_fallback(monkeypatch):
     monkeypatch.delenv("GROQ_API_KEY", raising=False)
 

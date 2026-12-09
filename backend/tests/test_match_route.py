@@ -1,4 +1,6 @@
 import pytest
+from docx import Document
+from io import BytesIO
 from fastapi.testclient import TestClient
 
 from backend.main import app
@@ -47,6 +49,8 @@ def test_match_endpoint_returns_report(monkeypatch):
         "model",
         "ai_request_id",
         "fallback_reason",
+        "input_truncated",
+        "truncated_fields",
     }
     assert 0 <= data["match_score"] <= 100
     assert data["analysis_source"] == "rule_based_fallback"
@@ -108,3 +112,81 @@ def test_match_endpoint_rejects_empty_resume():
 
     assert response.status_code == 400
     assert "Resume text is required" in response.json()["detail"]
+
+
+def test_match_endpoint_accepts_multipart_resume_file(monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "")
+    buffer = BytesIO()
+    document = Document()
+    document.add_paragraph(RESUME_TEXT)
+    document.save(buffer)
+    response = client.post(
+        "/match",
+        data={"job_description": JOB_DESCRIPTION},
+        files={"resume": ("resume.docx", buffer.getvalue(), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["analysis_source"] == "rule_based_fallback"
+
+
+def test_match_endpoint_keeps_json_text_only_compatibility(monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "")
+    response = client.post(
+        "/match",
+        json={"job_description": JOB_DESCRIPTION, "resume_text": RESUME_TEXT},
+    )
+
+    assert response.status_code == 200
+
+
+def test_match_multipart_body_above_old_limit_reaches_route(monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "")
+    response = client.post(
+        "/match",
+        data={"job_description": JOB_DESCRIPTION},
+        files={"resume": ("resume.txt", b"x" * 50000, "text/plain")},
+    )
+
+    assert response.status_code == 400
+    assert "PDF or DOCX" in response.json()["detail"]
+
+
+def test_match_multipart_body_above_upload_limit_is_rejected():
+    response = client.post(
+        "/match",
+        data={"job_description": JOB_DESCRIPTION},
+        files={"resume": ("resume.pdf", b"x" * (4 * 1024 * 1024 + 1), "application/pdf")},
+    )
+
+    assert response.status_code == 413
+    assert "4 MB" in response.json()["detail"]
+
+
+def test_match_upload_is_not_logged_with_filename_or_content(monkeypatch, caplog):
+    monkeypatch.setenv("GROQ_API_KEY", "")
+    secret_text = "SECRET_RESUME_SENTINEL_12345"
+    buffer = BytesIO()
+    document = Document()
+    document.add_paragraph(
+        f"Built SQL reports and Python data tools for a large project. "
+        f"{secret_text} Presented findings to the project team."
+    )
+    document.save(buffer)
+
+    response = client.post(
+        "/match",
+        data={"job_description": JOB_DESCRIPTION},
+        files={
+            "resume": (
+                "private-resume-name.docx",
+                buffer.getvalue(),
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            )
+        },
+    )
+
+    assert response.status_code == 200
+    logs = "\n".join(record.getMessage() for record in caplog.records)
+    assert "private-resume-name.docx" not in logs
+    assert secret_text not in logs

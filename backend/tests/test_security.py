@@ -103,6 +103,36 @@ def test_rate_limiter_blocks_repeated_protected_requests(monkeypatch):
     assert response.json()["detail"] == "Too many analysis requests. Please wait a minute and try again."
 
 
+@pytest.mark.parametrize("path", ["/match", "/analyze-match"])
+def test_rate_limiter_protects_match_upload_routes(monkeypatch, path):
+    monkeypatch.delenv("VERCEL", raising=False)
+    monkeypatch.delenv("UPSTASH_REDIS_REST_URL", raising=False)
+    monkeypatch.delenv("UPSTASH_REDIS_REST_TOKEN", raising=False)
+    test_app = FastAPI()
+    test_app.add_middleware(
+        RateLimitMiddleware,
+        protected_paths={"/match", "/analyze-match"},
+        request_limit=2,
+        window_seconds=60,
+    )
+
+    @test_app.post("/match")
+    async def match_route():
+        return {"ok": True}
+
+    @test_app.post("/analyze-match")
+    async def analyze_match_route():
+        return {"ok": True}
+
+    rate_client = TestClient(test_app)
+
+    assert rate_client.post(path).status_code == 200
+    assert rate_client.post(path).status_code == 200
+    limited = rate_client.post(path)
+    assert limited.status_code == 429
+    assert limited.headers["Retry-After"] == "60"
+
+
 def test_rate_limiter_uses_upstash_and_forwarded_client_ip(monkeypatch):
     captured = {}
     client_ip = "198.51.100.42"
