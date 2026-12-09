@@ -41,4 +41,4 @@ FastAPI backend plus a no-build static frontend (vanilla JS, Tailwind via CDN), 
 
 ## Planning docs
 
-`SPEC.md` (untracked) is the improvement checklist from a code review, with completed items ticked. Check it before touching the rate limiter, provider layer, prompt handling or frontend scoring. It also plans an Ollama/Gemma provider and a test-first (TDD) workflow. The project moved from Gemini to Groq, so ignore any remaining Gemini references in `docs/superpowers/`.
+`SPEC.md` (untracked) is the improvement checklist from a code review, with completed items ticked. Check it before touching the rate limiter, provider layer, prompt handling or frontend scoring. Its top priority is replacing the two tabs (decode and match) with one screen that takes a pasted job description and an uploaded `.pdf`/`.docx` resume. It also plans a test-first (TDD) workflow. The Ollama/Gemma local-model idea was dropped; Groq on Vercel is the only provider. The project moved from Gemini to Groq, so ignore any remaining Gemini references in `docs/superpowers/`.
