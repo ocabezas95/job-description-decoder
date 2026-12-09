@@ -39,8 +39,11 @@ def test_security_headers_are_added_to_api_responses():
     assert "default-src 'self'" in response.headers["content-security-policy"]
 
 
-def test_analyze_rejects_oversized_job_description():
-    response = client.post("/analyze", json={"job_description": "a" * 15001})
+def test_match_rejects_oversized_job_description():
+    response = client.post(
+        "/match",
+        json={"job_description": "a" * 15001, "resume_text": "Built SQL reports. " * 8},
+    )
 
     assert response.status_code == 422
     assert "15,000 characters" in response.json()["detail"]

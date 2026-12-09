@@ -6,9 +6,6 @@ ROOT = Path(__file__).resolve().parents[2]
 DIAGNOSTIC_SCRIPTS = (
     ROOT / "scripts/groq_api_diagnostic.py",
     ROOT / "scripts/api_endpoint_diagnostic.py",
-    ROOT / "scripts/full_analysis_diagnostic.py",
-    ROOT / "scripts/analysis_pipeline_diagnostic.py",
-    ROOT / "debug_groq_response.py",
 )
 MANUAL_TEST_FILES = (
     "test_groq_api.py",
@@ -27,7 +24,7 @@ def test_manual_diagnostics_are_not_discovered_as_pytest_tests():
         script.is_file()
         and not script.name.startswith("test_")
         and not script.name.endswith("_test.py")
-        for script in DIAGNOSTIC_SCRIPTS[:-1]
+        for script in DIAGNOSTIC_SCRIPTS
     )
 
 

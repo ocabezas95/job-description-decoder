@@ -4,6 +4,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 HTML = (ROOT / "frontend" / "index.html").read_text()
 JS = (ROOT / "frontend" / "app.js").read_text()
+README = (ROOT / "README.md").read_text()
 
 
 def test_frontend_has_one_match_flow_and_no_decode_mode_toggle():
@@ -28,3 +29,29 @@ def test_frontend_submits_multipart_and_has_server_error_mapping():
     assert 'response.status === 422' in JS
     assert 'response.status === 429' in JS
     assert 'response.status === 500' in JS
+
+
+def test_frontend_loading_and_match_only_contract():
+    assert 'submitButton.disabled = true' in JS
+    assert 'showState("loading")' in JS
+    assert 'submitButton.disabled = false' in JS
+    assert 'renderMatchResults(data)' in JS
+    assert 'renderResults(data)' not in JS
+    assert 'const API_URL =' not in JS
+    assert 'decodeModeButton' not in JS
+
+
+def test_readme_describes_single_resume_match_flow():
+    assert "decode and match modes" not in README
+    assert "paste both a job description and resume text" not in README
+    assert "PDF or DOCX" in README
+
+
+def test_upload_notice_explains_server_and_groq_transfer():
+    assert 'id="resumeHelp"' in HTML
+    assert "sent to the server" in HTML
+    assert "Groq" in HTML
+
+
+def test_frontend_resolves_match_api_for_separate_local_servers():
+    assert '127.0.0.1:8000/match' in JS
