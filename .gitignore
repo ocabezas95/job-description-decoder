@@ -9,3 +9,4 @@ stitch-assets/
 *.pyc
 
 .vercel
+node_modules/
