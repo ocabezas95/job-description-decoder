@@ -208,14 +208,26 @@ def enhance_resume_match_with_groq(
 ) -> Dict[str, object]:
     api_key = os.getenv("GROQ_API_KEY")
     model = os.getenv("GROQ_MODEL", DEFAULT_GROQ_MODEL)
+    truncated_fields = []
+    if len(job_description) > MAX_MODEL_INPUT_CHARS:
+        truncated_fields.append("job_description")
+    if len(resume_text) > MAX_MODEL_INPUT_CHARS:
+        truncated_fields.append("resume_text")
+    truncation_metadata = {
+        "input_truncated": bool(truncated_fields),
+        "truncated_fields": truncated_fields,
+    }
+
     if not api_key:
         logger.info("groq_match_fallback", extra={"reason": "GROQ_API_KEY not configured"})
-        return _with_analysis_metadata(
+        result = _with_analysis_metadata(
             fallback_result,
             analysis_source="rule_based_fallback",
             fallback_used=True,
             fallback_reason="missing_api_key",
         )
+        result.update(truncation_metadata)
+        return result
 
     try:
         enhanced, ai_request_id = _generate(
@@ -229,23 +241,31 @@ def enhance_resume_match_with_groq(
     except urllib.error.HTTPError as exc:
         fallback_reason = "rate_limited" if exc.code == 429 else "api_error"
         logger.warning("groq_match_http_error status=%s", exc.code)
-        return _analysis_fallback(fallback_result, fallback_reason)
+        result = _analysis_fallback(fallback_result, fallback_reason)
+        result.update(truncation_metadata)
+        return result
     except (TimeoutError, socket.timeout, urllib.error.URLError, OSError) as exc:
         fallback_reason = _classify_request_error(exc)
         logger.warning("groq_match_request_error reason=%s", fallback_reason)
-        return _analysis_fallback(fallback_result, fallback_reason)
+        result = _analysis_fallback(fallback_result, fallback_reason)
+        result.update(truncation_metadata)
+        return result
     except (json.JSONDecodeError, KeyError, IndexError, TypeError, ValueError, ValidationError):
         logger.warning("groq_invalid_match_response")
-        return _analysis_fallback(fallback_result, "invalid_json")
+        result = _analysis_fallback(fallback_result, "invalid_json")
+        result.update(truncation_metadata)
+        return result
 
     logger.info("groq_match_completed", extra={"model": model})
-    return _with_analysis_metadata(
+    result = _with_analysis_metadata(
         enhanced,
         analysis_source="groq",
         fallback_used=False,
         model=model,
         ai_request_id=ai_request_id,
     )
+    result.update(truncation_metadata)
+    return result
 
 
 def _generate(

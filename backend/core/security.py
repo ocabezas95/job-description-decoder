@@ -20,6 +20,7 @@ logger = logging.getLogger(__name__)
 
 MAX_TEXT_CHARS = 15000
 MAX_REQUEST_BYTES = 45000
+MAX_MATCH_UPLOAD_BYTES = 4 * 1024 * 1024
 RATE_LIMIT_REQUESTS = 20
 RATE_LIMIT_WINDOW_SECONDS = 60
 RATE_LIMIT_STORE_TIMEOUT_SECONDS = 2
@@ -70,9 +71,24 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 class RequestSizeLimitMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         content_length = request.headers.get("content-length")
-        if content_length and int(content_length) > MAX_REQUEST_BYTES:
+        limit = (
+            MAX_MATCH_UPLOAD_BYTES
+            if request.url.path in {"/match", "/analyze-match"}
+            else MAX_REQUEST_BYTES
+        )
+        try:
+            parsed_content_length = int(content_length) if content_length else 0
+        except (TypeError, ValueError):
+            parsed_content_length = 0
+        if parsed_content_length > limit:
             return JSONResponse(
-                content={"detail": "Request is too large. Limit pasted content to 15,000 characters per field."},
+                content={
+                    "detail": (
+                        "Request is too large. Resume uploads are limited to 4 MB."
+                        if request.url.path in {"/match", "/analyze-match"}
+                        else "Request is too large. Limit pasted content to 15,000 characters per field."
+                    )
+                },
                 status_code=413,
             )
         return await call_next(request)

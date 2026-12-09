@@ -1,10 +1,11 @@
 import logging
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from backend.core.security import MAX_TEXT_CHARS
 from backend.services.analysis_service import match_resume_with_ai_fallback
+from backend.services.resume_extraction import extract_resume_text
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -17,16 +18,42 @@ class MatchRequest(BaseModel):
 
 @router.post("/match")
 @router.post("/analyze-match")
-def match_resume(request: MatchRequest):
+async def match_resume(request: Request):
+    content_type = request.headers.get("content-type", "")
+    if content_type.startswith("multipart/form-data"):
+        form = await request.form()
+        job_description = str(form.get("job_description", ""))
+        resume = form.get("resume")
+        if resume is None or not hasattr(resume, "read"):
+            raise HTTPException(status_code=422, detail="Resume file is required")
+        try:
+            resume_text = extract_resume_text(resume.filename or "", await resume.read())
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+    else:
+        try:
+            payload = await request.json()
+            match_request = MatchRequest.model_validate(payload)
+        except Exception as exc:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "Invalid input. Job descriptions and resume text must be plain text, "
+                    "non-empty, and no more than 15,000 characters per field."
+                ),
+            ) from exc
+        job_description = match_request.job_description
+        resume_text = match_request.resume_text
+
     logger.info(
         "resume_match_request_started",
         extra={
-            "job_description_length": len(request.job_description),
-            "resume_text_length": len(request.resume_text),
+            "job_description_length": len(job_description),
+            "resume_text_length": len(resume_text),
         },
     )
     try:
-        result = match_resume_with_ai_fallback(request.job_description, request.resume_text)
+        result = match_resume_with_ai_fallback(job_description, resume_text)
         logger.info(
             "resume_match_request_completed",
             extra={
