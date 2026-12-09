@@ -4,7 +4,9 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from backend.core.security import MAX_TEXT_CHARS
-from backend.services.analysis_service import match_resume_with_ai_fallback
+from backend.routes.ai_errors import ai_unavailable_to_http
+from backend.services.analysis_service import match_resume_with_ai
+from backend.services.groq_service import AIUnavailableError
 from backend.services.resume_extraction import extract_resume_text
 
 logger = logging.getLogger(__name__)
@@ -53,7 +55,7 @@ async def match_resume(request: Request):
         },
     )
     try:
-        result = match_resume_with_ai_fallback(job_description, resume_text)
+        result = match_resume_with_ai(job_description, resume_text)
         logger.info(
             "resume_match_request_completed",
             extra={
@@ -61,12 +63,13 @@ async def match_resume(request: Request):
                 "matched_count": len(result.get("matched_skills", [])),
                 "missing_count": len(result.get("missing_skills", [])),
                 "analysis_source": result.get("analysis_source"),
-                "fallback_used": result.get("fallback_used"),
-                "fallback_reason": result.get("fallback_reason"),
                 "model": result.get("model"),
             },
         )
         return result
+    except AIUnavailableError as exc:
+        logger.warning("ai_unavailable reason=%s", exc.reason)
+        raise ai_unavailable_to_http(exc) from exc
     except ValueError as exc:
         logger.info("resume_match_validation_error", extra={"error_msg": str(exc)})
         raise HTTPException(status_code=400, detail=str(exc)) from exc

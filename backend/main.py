@@ -12,7 +12,6 @@ from backend.core.security import (
     SecurityHeadersMiddleware,
     get_allowed_origins,
 )
-from backend.routes.analyze import router as analyze_router
 from backend.routes.match import router as match_router
 from backend.utils.env_loader import load_env_file
 
@@ -42,10 +41,9 @@ app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(RequestSizeLimitMiddleware)
 app.add_middleware(
     RateLimitMiddleware,
-    protected_paths={"/analyze", "/match", "/analyze-match"},
+    protected_paths={"/match", "/analyze-match"},
 )
 
-app.include_router(analyze_router)
 app.include_router(match_router)
 
 
