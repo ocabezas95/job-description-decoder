@@ -42,4 +42,4 @@ FastAPI backend plus a static frontend (vanilla JS; Tailwind is compiled to the 
 
 ## Planning docs
 
-`SPEC.md` is the improvement checklist from a code review, with completed items ticked. Check it before touching the rate limiter, prompt handling or frontend. The two-tab app was replaced by the single upload screen, the Ollama/Gemma local-model idea was dropped, and the rule-based analyzers, `/analyze` and the fallback were removed, so Groq on Vercel is the only provider. The project moved from Gemini to Groq.
+`SPEC.md` is the author's improvement checklist. It is gitignored and not in the repository, so it may not exist in a fresh clone. If it is present locally, check it before touching the rate limiter, prompt handling or frontend. Decisions that still matter, in case it is missing: the app has one upload screen (no two tabs), Ollama/Gemma was dropped, the rule-based analyzers, `/analyze` and the fallback were removed, and Groq on Vercel is the only provider (the project moved from Gemini to Groq). Do not add a `pyproject.toml`: Vercel would install from it instead of `requirements.txt` (tool settings live in `pytest.ini` and `ruff.toml`).
