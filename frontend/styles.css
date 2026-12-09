@@ -50,3 +50,12 @@ textarea::placeholder {
   color: #ffffff;
   box-shadow: 0 8px 18px rgba(0, 104, 95, 0.18);
 }
+
+.resume-drop-zone.drag-over {
+  border-color: #00685f;
+  background: #ecfdf5;
+}
+
+.field-invalid {
+  border-color: #ba1a1a !important;
+}
