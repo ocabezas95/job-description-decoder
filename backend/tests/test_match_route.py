@@ -178,6 +178,16 @@ def test_match_multipart_body_above_old_limit_reaches_route(monkeypatch):
     assert "PDF or DOCX" in response.json()["detail"]
 
 
+def test_match_openapi_exposes_response_model():
+    schema = app.openapi()
+    operation = schema["paths"]["/match"]["post"]
+
+    assert "200" in operation["responses"]
+    assert "content" in operation["responses"]["200"]
+    assert "application/json" in operation["responses"]["200"]["content"]
+    assert "$ref" in operation["responses"]["200"]["content"]["application/json"]["schema"]
+
+
 def test_match_multipart_body_above_upload_limit_is_rejected():
     response = client.post(
         "/match",
@@ -255,3 +265,16 @@ def test_match_returns_error_status_when_groq_fails(monkeypatch, reason, status_
 
     assert response.status_code == status_code
     assert "match_score" not in response.json()
+
+
+def test_response_model_is_the_groq_result_plus_metadata():
+    from backend.routes.match import MatchResponse
+
+    assert issubclass(MatchResponse, groq_service.MatchResult)
+    assert set(MatchResponse.model_fields) == set(groq_service.MatchResult.model_fields) | {
+        "analysis_source",
+        "model",
+        "ai_request_id",
+        "input_truncated",
+        "truncated_fields",
+    }
