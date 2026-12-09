@@ -25,6 +25,7 @@ const errorMessage = document.querySelector("#errorMessage");
 const matchResultsState = document.querySelector("#matchResultsState");
 const matchScore = document.querySelector("#matchScore");
 const matchSummary = document.querySelector("#matchSummary");
+const truncationNotice = document.querySelector("#truncationNotice");
 const matchedSkillsList = document.querySelector("#matchedSkillsList");
 const gapSkillsList = document.querySelector("#gapSkillsList");
 const matchRewriteList = document.querySelector("#matchRewriteList");
@@ -129,6 +130,20 @@ function extractServerError(response, data) {
 function renderMatchResults(data) {
   matchScore.textContent = `${data.match_score}%`;
   matchSummary.textContent = data.match_summary;
+  const truncatedFields = Array.isArray(data.truncated_fields)
+    ? data.truncated_fields
+    : [];
+  if (data.input_truncated) {
+    const fieldNames = truncatedFields.map((field) =>
+      field === "resume_text" ? "resume" : "job description"
+    );
+    truncationNotice.textContent =
+      `Notice: the ${fieldNames.join(" and ")} text was shortened to 12,000 characters for the Groq analysis.`;
+    truncationNotice.classList.remove("hidden");
+  } else {
+    truncationNotice.textContent = "";
+    truncationNotice.classList.add("hidden");
+  }
 
   matchedSkillsList.innerHTML = data.matched_skills.map((item) => `
     <article class="rounded-xl border border-slate-200 bg-white p-5">
