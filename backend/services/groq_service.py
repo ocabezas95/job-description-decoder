@@ -1,11 +1,9 @@
 import json
 import logging
 import os
-import socket
-import urllib.error
-import urllib.request
 from typing import Dict, Literal, Optional, Type, TypeVar
 
+import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from backend.services.prompt_security import (
@@ -163,11 +161,11 @@ def _run_generation(
         generated, ai_request_id = _generate(
             payload, schema, response_model, api_key, model, schema_name
         )
-    except urllib.error.HTTPError as exc:
-        reason = "rate_limited" if exc.code == 429 else "api_error"
-        logger.warning("groq_http_error schema=%s status=%s", schema_name, exc.code)
+    except httpx.HTTPStatusError as exc:
+        reason = "rate_limited" if exc.response.status_code == 429 else "api_error"
+        logger.warning("groq_http_error schema=%s status=%s", schema_name, exc.response.status_code)
         raise AIUnavailableError(reason) from exc
-    except (TimeoutError, socket.timeout, urllib.error.URLError, OSError) as exc:
+    except (httpx.TimeoutException, httpx.RequestError, OSError) as exc:
         reason = _classify_request_error(exc)
         logger.warning("groq_request_error schema=%s reason=%s", schema_name, reason)
         raise AIUnavailableError(reason) from exc
@@ -196,18 +194,15 @@ def _generate(
             "schema": schema,
         },
     }
-    request = urllib.request.Request(
-        GROQ_API_URL,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Authorization": "Bearer " + api_key,
-            "Content-Type": "application/json",
-            "User-Agent": GROQ_USER_AGENT,
-        },
-        method="POST",
-    )
-    with urllib.request.urlopen(request, timeout=GROQ_TIMEOUT_SECONDS) as response:
-        response_data = json.loads(response.read().decode("utf-8"))
+    headers = {
+        "Authorization": "Bearer " + api_key,
+        "Content-Type": "application/json",
+        "User-Agent": GROQ_USER_AGENT,
+    }
+    with httpx.Client(timeout=GROQ_TIMEOUT_SECONDS, headers=headers) as client:
+        response = client.post(GROQ_API_URL, json=payload)
+        response.raise_for_status()
+        response_data = response.json()
 
     content = response_data["choices"][0]["message"]["content"]
     parsed = json.loads(content)
@@ -282,12 +277,6 @@ def _with_analysis_metadata(
 
 
 def _classify_request_error(exc: Exception) -> str:
-    if isinstance(exc, (TimeoutError, socket.timeout)):
+    if isinstance(exc, httpx.TimeoutException):
         return "timeout"
-    if isinstance(exc, urllib.error.URLError):
-        reason = getattr(exc, "reason", None)
-        if isinstance(reason, (TimeoutError, socket.timeout)):
-            return "timeout"
-        if "timed out" in str(exc).lower():
-            return "timeout"
     return "api_error"
