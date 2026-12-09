@@ -230,7 +230,7 @@ The provider request has a 15-second timeout; the Vercel function is configured 
 
 - Pasted job descriptions and resumes are treated as untrusted content before Groq calls.
 - The API limits each text field to 15,000 characters.
-- Requests larger than 45,000 bytes receive `413`.
+- JSON and other non-upload requests larger than 45,000 bytes receive `413`. Only multipart resume uploads to `/match` and `/analyze-match` may be larger (up to 4 MB); the limit is chosen by content type, not by path alone.
 - `/match` and `/analyze-match` are limited to 20 requests per client per 60 seconds. Local development uses an in-memory limiter; Vercel requires the shared Upstash Redis limiter.
 - API responses include `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and `Content-Security-Policy`.
 - Set `ALLOWED_ORIGINS` to the deployed frontend URL before production deployment.
