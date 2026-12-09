@@ -8,8 +8,6 @@ The project is structured as a small production-style app: a FastAPI route valid
 
 ## Demo
 **Try the live app here:** [Job Description Decoder](https://jobdescriptiondecoder.vercel.app/)
-### Job Description Analysis
-
 ### Resume Match
 
 ![Resume Match](assets/match-mode.png)
@@ -112,12 +110,12 @@ Health check:
 curl http://localhost:8000/health
 ```
 
-Compare a resume to a job description:
+Compare a PDF or DOCX resume to a job description:
 
 ```bash
-curl -X POST http://localhost:8000/match \
-  -H "Content-Type: application/json" \
-  -d '{"job_description":"Responsibilities: Analyze data using SQL and Tableau. Required: SQL, Tableau, communication.","resume_text":"Projects: Built SQL reports for a class analytics project using Python and Excel. Analyzed a customer dataset and presented findings to a student team. Created dashboard summaries and documented recommendations."}'
+curl -X POST http://127.0.0.1:8000/match \
+  -F 'job_description=Responsibilities: Analyze data using SQL and Tableau. Required: SQL, Tableau, communication.' \
+  -F 'resume=@resume.pdf'
 ```
 
 ## API Reference
@@ -136,14 +134,16 @@ Example response:
 
 ### `POST /match`
 
-Compares pasted resume text against a pasted job description.
+Compares an uploaded PDF or DOCX resume against a pasted job description using `multipart/form-data`.
 
-Request body:
+Multipart fields:
 
 | Field | Type | Description | Required |
 | --- | --- | --- | --- |
 | `job_description` | string | Plain-text job posting. Must be non-empty, at least 40 characters after cleaning, and no more than 15,000 characters. | Yes |
-| `resume_text` | string | Plain-text resume content. Must be non-empty, at least 80 characters after cleaning, and no more than 15,000 characters. | Yes |
+| `resume` | file | PDF or DOCX resume, up to 4 MB. Extracted text must be at least 80 characters after cleaning and no more than 15,000 characters. | Yes |
+
+JSON text-only requests remain supported for compatibility: send `job_description` and `resume_text` fields as a JSON body.
 
 Example response:
 
