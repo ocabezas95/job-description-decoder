@@ -453,3 +453,49 @@ def test_multipart_upload_to_other_paths_keeps_the_small_limit():
 
     assert response.status_code == 413
     assert "15,000 characters" in response.json()["detail"]
+
+
+@pytest.mark.parametrize(
+    "url, token, reason",
+    [
+        ("", "token", "url_missing"),
+        ("https://db.upstash.io", "", "token_missing"),
+        ('"https://db.upstash.io"', "token", "value_wrapped_in_quotes"),
+        ("https://db.upstash.io", "'token'", "value_wrapped_in_quotes"),
+        ("db.upstash.io", "token", "url_must_start_with_https"),
+        ("rediss://db.upstash.io:6379", "token", "url_must_start_with_https"),
+        ("https://", "token", "url_has_no_host"),
+    ],
+)
+def test_rate_limiter_logs_why_the_store_is_misconfigured_without_leaking_values(
+    monkeypatch, caplog, url, token, reason
+):
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("UPSTASH_REDIS_REST_URL", url)
+    monkeypatch.setenv("UPSTASH_REDIS_REST_TOKEN", token)
+
+    test_app = FastAPI()
+    test_app.add_middleware(RateLimitMiddleware, protected_paths={"/analyze"})
+
+    @test_app.post("/analyze")
+    def protected_route():
+        return {"ok": True}
+
+    with caplog.at_level("ERROR"):
+        response = TestClient(test_app).post(
+            "/analyze", headers={"x-forwarded-for": "198.51.100.42"}
+        )
+
+    assert response.status_code == 503
+    assert f"rate_limit_store_misconfigured reason={reason}" in caplog.text
+    assert "token" not in caplog.text.replace("token_missing", "")
+    assert "upstash" not in caplog.text
+
+
+def test_rate_limiter_accepts_a_valid_store_configuration(monkeypatch):
+    monkeypatch.setenv("UPSTASH_REDIS_REST_URL", "https://db.upstash.io")
+    monkeypatch.setenv("UPSTASH_REDIS_REST_TOKEN", "secret-token")
+    middleware = RateLimitMiddleware(FastAPI(), protected_paths={"/analyze"})
+
+    assert middleware._store_configuration_problem() is None
+    assert middleware._has_valid_store_configuration() is True

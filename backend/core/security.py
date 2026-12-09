@@ -151,8 +151,9 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
 
         if self.redis_url or self.redis_token or self.is_vercel:
-            if not self._has_valid_store_configuration():
-                logger.error("rate_limit_store_misconfigured")
+            problem = self._store_configuration_problem()
+            if problem:
+                logger.error("rate_limit_store_misconfigured reason=%s", problem)
                 return self._unavailable_response()
 
             client_ip = self._get_client_ip(request)
@@ -190,14 +191,23 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
         return await call_next(request)
 
-    def _has_valid_store_configuration(self) -> bool:
+    def _store_configuration_problem(self) -> Optional[str]:
+        """Say what is wrong with the Upstash settings, never the values themselves."""
+        if not self.redis_url:
+            return "url_missing"
+        if not self.redis_token:
+            return "token_missing"
+        if self.redis_url[0] in "\"'" or self.redis_token[0] in "\"'":
+            return "value_wrapped_in_quotes"
         parsed_url = urlparse(self.redis_url)
-        return bool(
-            self.redis_url
-            and self.redis_token
-            and parsed_url.scheme == "https"
-            and parsed_url.netloc
-        )
+        if parsed_url.scheme != "https":
+            return "url_must_start_with_https"
+        if not parsed_url.netloc:
+            return "url_has_no_host"
+        return None
+
+    def _has_valid_store_configuration(self) -> bool:
+        return self._store_configuration_problem() is None
 
     def _get_client_ip(self, request: Request) -> Optional[str]:
         if self.is_vercel:
