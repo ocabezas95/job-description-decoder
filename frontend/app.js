@@ -146,7 +146,7 @@ function renderMatchResults(data) {
   }
 
   matchedSkillsList.innerHTML = data.matched_skills.map((item) => `
-    <article class="rounded-xl border border-slate-200 bg-white p-5">
+    <article class="rounded-xl border border-slate-200 bg-surface p-5">
       <p class="font-bold">${escapeHtml(item.skill)}</p>
       <p class="mt-2 text-sm text-slate-600">Job: ${escapeHtml(item.job_evidence)}</p>
       <p class="mt-2 text-sm text-slate-800">Resume: ${escapeHtml(item.resume_evidence)}</p>

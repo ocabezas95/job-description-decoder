@@ -2,6 +2,71 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Theming. <meta name="color-scheme"> is "light dark" (follow the system) unless
+ * theme.js pins "light" or "dark". The meta is only a hint that author CSS
+ * overrides, so map it back onto the property. Without JS the page still
+ * follows the system.
+ */
+:root {
+  color-scheme: light dark;
+
+  --c-surface: light-dark(#ffffff, #1e293b);
+  --c-brand: light-dark(#134e4a, #99f6e4);
+  --c-accent: light-dark(#0f766e, #2dd4bf);
+  --c-slate-50: light-dark(#f8fafc, #0f172a);
+  --c-slate-100: light-dark(#f1f5f9, #263449);
+  --c-slate-200: light-dark(#e2e8f0, #334155);
+  --c-slate-300: light-dark(#cbd5e1, #475569);
+  --c-slate-500: light-dark(#64748b, #94a3b8);
+  --c-slate-600: light-dark(#475569, #b6c2d2);
+  --c-slate-700: light-dark(#334155, #cbd5e1);
+  --c-slate-800: light-dark(#1e293b, #e2e8f0);
+  --c-slate-900: light-dark(#0f172a, #f1f5f9);
+  --c-red-50: light-dark(#fef2f2, #3b1219);
+  --c-red-300: light-dark(#fca5a5, #7f1d1d);
+  --c-red-700: light-dark(#b91c1c, #fca5a5);
+  --c-red-800: light-dark(#991b1b, #fecaca);
+  --c-amber-50: light-dark(#fffbeb, #2d2108);
+  --c-amber-300: light-dark(#fcd34d, #78541a);
+  --c-amber-700: light-dark(#b45309, #fbbf24);
+  --c-amber-900: light-dark(#78350f, #fde68a);
+  --c-placeholder: light-dark(#6d7a77, #8b9a97);
+  --c-drop-active-border: light-dark(#00685f, #2dd4bf);
+  --c-drop-active-bg: light-dark(#ecfdf5, #0f2e2b);
+  --c-invalid: light-dark(#ba1a1a, #f87171);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+/* Theme toggle: shows the icon for the scheme currently rendered. */
+.show-if-dark {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:has(> head > meta[name="color-scheme"][content="light dark"]) .show-if-dark {
+    display: inline-flex;
+  }
+  :root:has(> head > meta[name="color-scheme"][content="light dark"]) .show-if-light {
+    display: none;
+  }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .show-if-dark {
+  display: inline-flex;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .show-if-light {
+  display: none;
+}
+
 body {
   font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
@@ -17,14 +82,14 @@ button:disabled {
 }
 
 textarea::placeholder {
-  color: #6d7a77;
+  color: var(--c-placeholder);
 }
 
 .resume-drop-zone.drag-over {
-  border-color: #00685f;
-  background: #ecfdf5;
+  border-color: var(--c-drop-active-border);
+  background: var(--c-drop-active-bg);
 }
 
 .field-invalid {
-  border-color: #ba1a1a !important;
+  border-color: var(--c-invalid) !important;
 }

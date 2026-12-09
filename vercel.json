@@ -46,6 +46,10 @@
       "dest": "/frontend/app.js"
     },
     {
+      "src": "/theme.js",
+      "dest": "/frontend/theme.js"
+    },
+    {
       "src": "/(.*)",
       "dest": "/frontend/index.html"
     }
