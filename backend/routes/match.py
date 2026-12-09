@@ -1,12 +1,14 @@
 import logging
 
+from typing import Literal, Optional
+
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from backend.core.security import MAX_TEXT_CHARS
 from backend.routes.ai_errors import ai_unavailable_to_http
 from backend.services.analysis_service import match_resume_with_ai
-from backend.services.groq_service import AIUnavailableError
+from backend.services.groq_service import AIUnavailableError, MatchResult
 from backend.services.resume_extraction import extract_resume_text
 
 logger = logging.getLogger(__name__)
@@ -18,8 +20,18 @@ class MatchRequest(BaseModel):
     resume_text: str = Field(..., min_length=1, max_length=MAX_TEXT_CHARS)
 
 
-@router.post("/match")
-@router.post("/analyze-match")
+class MatchResponse(MatchResult):
+    """The Groq result (single source of truth in groq_service) plus response metadata."""
+
+    analysis_source: Literal["groq"]
+    model: Optional[str] = None
+    ai_request_id: Optional[str] = None
+    input_truncated: bool
+    truncated_fields: list[str]
+
+
+@router.post("/match", response_model=MatchResponse)
+@router.post("/analyze-match", response_model=MatchResponse)
 async def match_resume(request: Request):
     content_type = request.headers.get("content-type", "")
     if content_type.startswith("multipart/form-data"):

@@ -82,34 +82,34 @@ MATCH_SCHEMA = {
 }
 
 
-class _StrictModel(BaseModel):
+class StrictModel(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
 
 
-class _MatchedSkill(_StrictModel):
+class MatchedSkill(StrictModel):
     skill: str
     job_evidence: str
     resume_evidence: str
     strength: Literal["strong", "weak"]
 
 
-class _MissingSkill(_StrictModel):
+class MissingSkill(StrictModel):
     skill: str
     why_it_matters: str
     suggestion: str
 
 
-class _WeakSkill(_StrictModel):
+class WeakSkill(StrictModel):
     skill: str
     issue: str
     suggestion: str
 
 
-class _MatchResult(_StrictModel):
+class MatchResult(StrictModel):
     match_score: int = Field(ge=0, le=100)
-    matched_skills: list[_MatchedSkill]
-    missing_skills: list[_MissingSkill]
-    weak_skills: list[_WeakSkill]
+    matched_skills: list[MatchedSkill]
+    missing_skills: list[MissingSkill]
+    weak_skills: list[WeakSkill]
     resume_rewrites: list[str]
     match_summary: str
 
@@ -135,7 +135,7 @@ def match_resume_with_groq(job_description: str, resume_text: str) -> Dict[str, 
     result = _run_generation(
         _build_match_payload(job_description, resume_text),
         MATCH_SCHEMA,
-        _MatchResult,
+        MatchResult,
         "resume_match",
     )
     result.update(

@@ -68,29 +68,64 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         return response
 
 
+def _too_large_response(is_upload: bool) -> JSONResponse:
+    return JSONResponse(
+        content={
+            "detail": (
+                "Request is too large. Resume uploads are limited to 4 MB."
+                if is_upload
+                else "Request is too large. Limit pasted content to 15,000 characters per field."
+            )
+        },
+        status_code=413,
+    )
+
+
 class RequestSizeLimitMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         content_length = request.headers.get("content-length")
-        limit = (
-            MAX_MATCH_UPLOAD_BYTES
-            if request.url.path in {"/match", "/analyze-match"}
-            else MAX_REQUEST_BYTES
+        # Only a multipart resume upload to the match routes gets the large limit.
+        # JSON and text bodies, even to those routes, keep the small one.
+        is_upload = (
+            request.url.path in {"/match", "/analyze-match"}
+            and request.headers.get("content-type", "").lower().startswith("multipart/form-data")
         )
+        limit = MAX_MATCH_UPLOAD_BYTES if is_upload else MAX_REQUEST_BYTES
         try:
             parsed_content_length = int(content_length) if content_length else 0
         except (TypeError, ValueError):
             parsed_content_length = 0
+        if parsed_content_length < 0:
+            parsed_content_length = 0
         if parsed_content_length > limit:
-            return JSONResponse(
-                content={
-                    "detail": (
-                        "Request is too large. Resume uploads are limited to 4 MB."
-                        if request.url.path in {"/match", "/analyze-match"}
-                        else "Request is too large. Limit pasted content to 15,000 characters per field."
-                    )
-                },
-                status_code=413,
-            )
+            return _too_large_response(is_upload)
+
+        if not parsed_content_length:
+            received_messages = []
+            received_size = 0
+            more_body = True
+            while more_body:
+                message = await request.receive()
+                if message["type"] == "http.disconnect":
+                    break
+                body = message.get("body", b"")
+                received_size += len(body)
+                if received_size > limit:
+                    return _too_large_response(is_upload)
+                received_messages.append(message)
+                more_body = message.get("more_body", False)
+
+            replay_index = 0
+
+            async def replay_receive():
+                nonlocal replay_index
+                if replay_index < len(received_messages):
+                    message = received_messages[replay_index]
+                    replay_index += 1
+                    return message
+                return {"type": "http.request", "body": b"", "more_body": False}
+
+            request._receive = replay_receive
         return await call_next(request)
 
 
@@ -216,6 +251,15 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
     def _allow_in_memory(self, client_ip: str) -> bool:
         now = time.monotonic()
+        idle_clients = []
+        for known_ip, timestamps in self.requests_by_client.items():
+            while timestamps and now - timestamps[0] > self.window_seconds:
+                timestamps.popleft()
+            if not timestamps:
+                idle_clients.append(known_ip)
+        for known_ip in idle_clients:
+            del self.requests_by_client[known_ip]
+
         timestamps = self.requests_by_client[client_ip]
         while timestamps and now - timestamps[0] > self.window_seconds:
             timestamps.popleft()
