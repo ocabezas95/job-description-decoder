@@ -12,14 +12,14 @@ from backend.core.security import (
     SecurityHeadersMiddleware,
     get_allowed_origins,
 )
+from backend.core.logging_config import JsonFormatter
 from backend.routes.match import router as match_router
 from backend.utils.env_loader import load_env_file
 
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s %(levelname)s %(name)s %(message)s",
-)
+log_handler = logging.StreamHandler()
+log_handler.setFormatter(JsonFormatter())
+logging.basicConfig(level=logging.INFO, handlers=[log_handler])
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 load_env_file(PROJECT_ROOT / ".env")
