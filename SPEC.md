@@ -38,9 +38,9 @@ Decided 2026-12-08. Today the app has two tabs: **Decode job** (job description 
 
 ## 0.3 Frontend
 
-- [ ] Remove the mode toggle, the decode panel and the second resume textarea from `frontend/index.html` and `frontend/app.js`.
-- [ ] Add a file input (drag and drop plus a button) limited to `.pdf,.docx`, showing the chosen file name, size and a remove button.
-- [ ] Client-side checks before upload: file type, size, job description not empty. Server errors (`400`, `413`, `422`, `429`, `500`) each show a readable message.
+- [x] Remove the mode toggle, the decode panel and the second resume textarea from `frontend/index.html` and `frontend/app.js`.
+- [x] Add a file input (drag and drop plus a button) limited to `.pdf,.docx`, showing the chosen file name, size and a remove button.
+- [x] Client-side checks before upload: file type, size, and job description. Server errors (`400`, `413`, `422`, `429`, `500`) show readable messages.
 - [ ] Show a loading state, and disable the button while the request runs.
 - [ ] Render the match report only. Remove any decode-only rendering code that becomes unreachable.
 - [ ] Replace the screenshots in `assets/decode-mode.png` and `assets/match-mode.png` and the README's "two modes" text.
