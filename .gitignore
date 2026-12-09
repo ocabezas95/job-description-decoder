@@ -12,3 +12,4 @@ stitch-assets/
 node_modules/
 
 SPEC.md
+.archify/
