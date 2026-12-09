@@ -1,4 +1,7 @@
-const MATCH_API_URL = "/match";
+const MATCH_API_URL =
+  window.location.hostname === "127.0.0.1" && window.location.port === "3000"
+    ? "http://127.0.0.1:8000/match"
+    : "/match";
 const MAX_RESUME_BYTES = 4 * 1024 * 1024;
 
 const matchForm = document.querySelector("#matchForm");
